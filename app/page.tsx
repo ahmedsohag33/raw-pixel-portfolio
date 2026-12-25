@@ -1,3 +1,5 @@
+import PackageSelector from "@/components/PackageSelector";
+import PortfolioImage from "@/components/PortfolioImage";
 import Image from "next/image";
 import {
   ArrowUpRight,
@@ -351,12 +353,10 @@ export default async function Home() {
                   className="work-card"
                   key={`${w.created_at}-${w.category}-${i}`}
                 >
-                  <div className="work-image">
-                    <img
-                      src={w.image_url}
-                      alt={`${w.category} project by RAW PIXEL`}
-                      loading="lazy"
-                    />
+                  <PortfolioImage
+  src={w.image_url}
+  alt={`${w.category} project by RAW PIXEL`}
+/>
                   </div>
 
                   <div>
@@ -401,45 +401,7 @@ export default async function Home() {
           </p>
         </div>
 
-        <div className="package-grid">
-          {orderedOffers.map((p, i) => (
-            <article
-              className={`package-card ${p.title?.trim().toLowerCase() === "standard" ? "popular" : ""}`}
-              key={p.id}
-            >
-              {p.title?.trim().toLowerCase() === "standard" && (
-                <span className="popular-label">POPULAR CHOICE</span>
-              )}
-
-              <p className="eyebrow">
-                0{i + 1} / {p.title.toUpperCase()}
-              </p>
-
-              <h3>{p.title}</h3>
-
-              <div className="package-price">
-                {p.price || "Let's discuss"}
-              </div>
-
-              <p>{p.description}</p>
-
-              <div className="package-meta">
-                Delivery: {p.delivery || "As agreed"}
-              </div>
-
-              <a
-                className={
-                  p.title?.trim().toLowerCase() === "standard"
-                    ? "button button-yellow"
-                    : "button button-outline"
-                }
-                href="#contact"
-              >
-                Choose package <ArrowUpRight size={15} />
-              </a>
-            </article>
-          ))}
-        </div>
+        <PackageSelector offers={orderedOffers} />
 
         <p className="fine-print">
           Prices shown are starting estimates. Final pricing depends on
