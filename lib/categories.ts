@@ -16,6 +16,9 @@ export function buildCategories(names: string[]) {
   const map = new Map<string, string>([
     ["logo", "Logo Design"],
     ["cover", "Cover Design"],
+    ["socialmediapost", "Social Media Post Design"],
+    ["visitingcard", "Business Card Design"],
+    ["letterhead", "Letterhead Design"],
   ]);
   for (const name of names) {
     const key = categoryKey(name);
