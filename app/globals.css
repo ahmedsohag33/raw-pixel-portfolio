@@ -24,3 +24,9 @@
 .photo-frame {
   border-radius: 0 !important;
 }
+/* Desktop: chobi ar lekha align */
+@media (min-width: 901px) {
+  .photo-frame {
+    height: 430px;
+  }
+}
