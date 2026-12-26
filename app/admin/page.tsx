@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { buildCategories } from "@/lib/categories";
 import {
   Upload,
   LogOut,
@@ -35,6 +36,8 @@ export default function Admin() {
   const [messages, setMessages] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [serviceNames, setServiceNames] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!client) return;
@@ -63,10 +66,14 @@ export default function Admin() {
   async function load(): Promise<boolean> {
     if (!client) return false;
 
-    const { data, error } = await client
-      .from(tab)
-      .select("*")
-      .order("created_at", { ascending: false });
+    let query = client.from(tab).select("*");
+    if (tab === "portfolio") {
+      query = query.order("sort_order", { ascending: true });
+    }
+    const { data, error } = await query.order("created_at", { ascending: false });
+
+    const { data: serviceData } = await client.from("services").select("title");
+    setServiceNames((serviceData || []).map((s) => s.title));
 
     if (error) {
       setRows([]);
@@ -121,6 +128,11 @@ export default function Admin() {
 
       let image_url = String(f.get("image_url") || "");
       const file = f.get("file") as File | null;
+
+      if (tab === "portfolio" && !file?.size) {
+        setNotice("Please choose an image for this project.");
+        return;
+      }
 
       if (file && file.size > 0) {
         const path = `${Date.now()}-${file.name.replace(
@@ -198,6 +210,33 @@ export default function Admin() {
 
     await load();
     setNotice("Deleted successfully.");
+  }
+
+  async function drop(targetId: string) {
+    if (!client || !dragId || dragId === targetId || busy) return;
+
+    const from = rows.findIndex((r) => r.id === dragId);
+    const to = rows.findIndex((r) => r.id === targetId);
+    setDragId(null);
+    if (from < 0 || to < 0) return;
+
+    const next = [...rows];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setRows(next);
+    setBusy(true);
+
+    const { error } = await client.rpc("reorder_portfolio", {
+      ids: next.map((r) => r.id),
+    });
+
+    if (error) {
+      setRows(rows);
+      setNotice(`Order save failed: ${error.message}`);
+    } else {
+      setNotice("New order saved.");
+    }
+    setBusy(false);
   }
 
   if (!client) {
@@ -341,18 +380,19 @@ export default function Admin() {
 
           {tab !== "packages" && (
             <>
-              <label>
-                Category
-                <input
-                  name="category"
-                  placeholder={
-                    tab === "services" ? "Brand Identity" : "Logo Design"
-                  }
-                />
-              </label>
+              {tab === "portfolio" && (
+                <label>
+                  Category
+                  <select name="category" defaultValue="Logo Design">
+                    {buildCategories(serviceNames).map((c) => (
+                      <option key={c.key}>{c.label}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <label>
-                Upload image (optional)
+                {tab === "portfolio" ? "Upload image" : "Upload image (optional)"}
                 <input
                   name="file"
                   type="file"
@@ -372,11 +412,34 @@ export default function Admin() {
         <div className="admin-list">
           <h2>Current {tab}</h2>
 
+          {tab === "portfolio" && rows.length > 1 && (
+            <p>Drag a project up or down to change its order.</p>
+          )}
+
           {rows.length === 0 && <p>No {tab} found.</p>}
 
           {rows.map((r) => (
-            <article key={r.id}>
-              {r.image_url && <img src={r.image_url} alt="" />}
+            <article
+              key={r.id}
+              draggable={tab === "portfolio" && !busy}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", r.id);
+                setDragId(r.id);
+              }}
+              onDragOver={(e) => {
+                if (tab === "portfolio") e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                drop(r.id);
+              }}
+              onDragEnd={() => setDragId(null)}
+              style={{
+                cursor: tab === "portfolio" ? "grab" : undefined,
+                opacity: dragId === r.id ? 0.5 : 1,
+              }}
+            >
+              {r.image_url && <img src={r.image_url} alt="" draggable={false} />}
 
               <div>
                 <b>{r.title}</b>

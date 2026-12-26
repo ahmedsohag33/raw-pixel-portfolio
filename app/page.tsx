@@ -1,5 +1,7 @@
 import PackageSelector from "@/components/PackageSelector";
-import PortfolioImage from "@/components/PortfolioImage";
+import WorkGallery, { type Work } from "@/components/WorkGallery";
+import ServiceCard from "@/components/ServiceCard";
+import { categoryKey, categoryRank } from "@/lib/categories";
 import Image from "next/image";
 import {
   ArrowUpRight,
@@ -25,13 +27,6 @@ type Item = {
   image_url?: string;
   category?: string;
   featured?: boolean;
-};
-
-type PortfolioItem = {
-  category: string;
-  image_url: string;
-  active: boolean;
-  created_at: string;
 };
 
 const defaults: Item[] = [
@@ -111,13 +106,14 @@ async function getContent(
   return data as Item[];
 }
 
-async function getPortfolio(): Promise<PortfolioItem[]> {
+async function getPortfolio(): Promise<Work[]> {
   if (!supabase) return [];
 
   const { data, error } = await supabase
     .from("portfolio")
-    .select("category, image_url, active, created_at")
+    .select("id, title, category, image_url")
     .eq("active", true)
+    .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -125,7 +121,7 @@ async function getPortfolio(): Promise<PortfolioItem[]> {
     return [];
   }
 
-  return (data || []) as PortfolioItem[];
+  return (data || []) as Work[];
 }
 
 export default async function Home() {
@@ -134,6 +130,11 @@ export default async function Home() {
     getContent("packages", packages),
     getPortfolio(),
   ]);
+
+  const orderedServices = [...services].sort(
+    (a, b) =>
+      categoryRank(categoryKey(a.title)) - categoryRank(categoryKey(b.title))
+  );
 
   // Fixed package order: Basic → Standard → Premium
   const packagePriority: Record<string, number> = {
@@ -291,8 +292,9 @@ export default async function Home() {
         </div>
 
         <div className="service-grid">
-          {services.map((s, i) => (
-            <article
+          {orderedServices.map((s, i) => (
+            <ServiceCard
+              title={s.title}
               className={`service-card ${i === 0 ? "featured" : ""}`}
               key={s.id}
             >
@@ -321,10 +323,10 @@ export default async function Home() {
               <h3>{s.title}</h3>
               <p>{s.description}</p>
 
-              <a href="#contact" aria-label={`Ask about ${s.title}`}>
+              <a href="#work" aria-label={`See ${s.title} projects`}>
                 <ArrowUpRight />
               </a>
-            </article>
+            </ServiceCard>
           ))}
         </div>
       </section>
@@ -346,42 +348,10 @@ export default async function Home() {
             </p>
           </div>
 
-          {works.length > 0 ? (
-            <div className="work-grid">
-              {works.map((w, i) => (
-                <article
-                  className="work-card"
-                  key={`${w.created_at}-${w.category}-${i}`}
-                >
-                  <PortfolioImage
-  src={w.image_url}
-  alt={`${w.category} project by RAW PIXEL`}
-/>
-                  </div>
-
-                  <div>
-                    <h3>
-                      {w.category
-                        .replace(/[-_]/g, " ")
-                        .replace(/\b\w/g, (letter) =>
-                          letter.toUpperCase()
-                        )}
-                    </h3>
-                    <p>Graphic Design</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="work-empty">
-              <span className="empty-mark">RP</span>
-              <p>Your next favourite project could be here.</p>
-              <small>
-                Portfolio projects will appear here when added from the admin
-                dashboard.
-              </small>
-            </div>
-          )}
+          <WorkGallery
+            works={works}
+            services={orderedServices.map((s) => s.title)}
+          />
         </div>
       </section>
 
