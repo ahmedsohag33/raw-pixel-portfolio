@@ -354,10 +354,9 @@ export default async function Home() {
                   key={`${w.created_at}-${w.category}-${i}`}
                 >
                   <PortfolioImage
-  src={w.image_url}
-  alt={`${w.category} project by RAW PIXEL`}
-/>
-                  </div>
+                    src={w.image_url}
+                    alt={`${w.category} project by RAW PIXEL`}
+                  />
 
                   <div>
                     <h3>
