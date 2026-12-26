@@ -19,6 +19,19 @@ export default function WorkGallery({
   services: string[];
 }) {
   const [active, setActive] = useState("logo");
+  const [zoom, setZoom] = useState<Work | null>(null);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null);
+    window.addEventListener("keydown", close);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", close);
+      document.body.style.overflow = "";
+    };
+  }, [zoom]);
+
   const categories = buildCategories([
     ...services,
     ...works.map((w) => w.category || ""),
@@ -53,7 +66,16 @@ export default function WorkGallery({
           {visible.map((w) => (
             <article className="work-card" key={w.id}>
               {w.image_url && (
-                <PortfolioImage src={w.image_url} alt={`${w.title} by RAW PIXEL`} />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${w.title}`}
+                  style={{ cursor: "zoom-in" }}
+                  onClick={() => setZoom(w)}
+                  onKeyDown={(e) => e.key === "Enter" && setZoom(w)}
+                >
+                  <PortfolioImage src={w.image_url} alt={`${w.title} by RAW PIXEL`} />
+                </div>
               )}
               <div>
                 <h3>{w.title}</h3>
@@ -69,6 +91,52 @@ export default function WorkGallery({
           <small>
             Portfolio projects will appear here when added from the admin dashboard.
           </small>
+        </div>
+      )}
+
+      {zoom?.image_url && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoom.title}
+          onClick={() => setZoom(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,.92)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "56px 20px",
+            cursor: "zoom-out",
+          }}
+        >
+          <img
+            src={zoom.image_url}
+            alt={zoom.title}
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "100%", maxHeight: "85vh", objectFit: "contain", cursor: "default" }}
+          />
+          <p style={{ position: "absolute", bottom: 8, color: "#fff", fontSize: 13 }}>
+            {zoom.title}
+          </p>
+          <button
+            type="button"
+            aria-label="Close"
+            style={{
+              position: "absolute",
+              top: 16,
+              right: 20,
+              background: "none",
+              border: 0,
+              color: "#fff",
+              fontSize: 34,
+              cursor: "pointer",
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
     </>

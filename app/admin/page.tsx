@@ -22,6 +22,14 @@ type Row = {
   active?: boolean;
 };
 
+const moveStyle = {
+  color: "#ffc02e",
+  border: "1px solid #444858",
+  borderRadius: 4,
+  padding: "6px 10px",
+  fontSize: 12,
+};
+
 const tabs = ["services", "packages", "portfolio"] as const;
 type Tab = (typeof tabs)[number];
 
@@ -212,13 +220,17 @@ export default function Admin() {
     setNotice("Deleted successfully.");
   }
 
-  async function drop(targetId: string) {
-    if (!client || !dragId || dragId === targetId || busy) return;
-
-    const from = rows.findIndex((r) => r.id === dragId);
-    const to = rows.findIndex((r) => r.id === targetId);
+  function drop(targetId: string) {
+    const id = dragId;
     setDragId(null);
-    if (from < 0 || to < 0) return;
+    if (id) moveTo(id, rows.findIndex((r) => r.id === targetId));
+  }
+
+  async function moveTo(id: string, to: number) {
+    if (!client || busy) return;
+
+    const from = rows.findIndex((r) => r.id === id);
+    if (from < 0 || to < 0 || from === to) return;
 
     const next = [...rows];
     const [moved] = next.splice(from, 1);
@@ -341,7 +353,7 @@ export default function Admin() {
 
         <form className="admin-form" onSubmit={save}>
           <h2>
-            <Plus size={18} /> Add {tab.slice(0, -1)}
+            <Plus size={18} /> Add {tab === "portfolio" ? "portfolio" : tab.slice(0, -1)}
           </h2>
 
           <label>
@@ -418,7 +430,7 @@ export default function Admin() {
 
           {rows.length === 0 && <p>No {tab} found.</p>}
 
-          {rows.map((r) => (
+          {rows.map((r, index) => (
             <article
               key={r.id}
               draggable={tab === "portfolio" && !busy}
@@ -451,6 +463,40 @@ export default function Admin() {
                   </small>
                 )}
               </div>
+
+              {tab === "portfolio" && (
+                <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    disabled={busy || index === 0}
+                    onClick={() => moveTo(r.id, 0)}
+                    style={{ ...moveStyle, opacity: index === 0 ? 0.3 : 1 }}
+                  >
+                    ⤒ Top
+                  </button>
+                  <select
+                    aria-label="Position"
+                    style={{ ...moveStyle, background: "#2d3040" }}
+                    value={index}
+                    disabled={busy}
+                    onChange={(e) => moveTo(r.id, Number(e.target.value))}
+                  >
+                    {rows.map((_, n) => (
+                      <option key={n} value={n}>
+                        {n + 1}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={busy || index === rows.length - 1}
+                    onClick={() => moveTo(r.id, rows.length - 1)}
+                    style={{ ...moveStyle, opacity: index === rows.length - 1 ? 0.3 : 1 }}
+                  >
+                    ⤓ Bottom
+                  </button>
+                </span>
+              )}
 
               <button
                 onClick={() => remove(r.id)}
