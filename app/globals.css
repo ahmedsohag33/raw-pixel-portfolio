@@ -31,3 +31,13 @@
     height: 430px;
   }
 }
+
+/* Admin login halka */
+.footer > a:last-child {
+  opacity: 0.15;
+}
+
+.footer > a:last-child:hover,
+.footer > a:last-child:focus-visible {
+  opacity: 0.6;
+}
