@@ -19,3 +19,8 @@
 .work-image.work-image-wide img {
   object-fit: contain;
 }
+
+/* Photo rectangle */
+.photo-frame {
+  border-radius: 0 !important;
+}
